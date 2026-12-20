@@ -1,4 +1,5 @@
 from django.test import TestCase
+from rest_framework.test import APIClient
 from transit.models import TransitRoute, VehicleTelemetry
 from transit.services import compute_route_comparison
 
@@ -13,3 +14,34 @@ class TransitAnalyticsTests(TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["on_time_pct"], 50.0)
         self.assertEqual(rows[0]["crowding_alerts"], 1)
+
+    def test_api_telemetry_crowding_and_disruptions_workflow(self):
+        TransitRoute.objects.create(code="M-14", name="Mission Express", corridor="Mission St", capacity_per_vehicle=50)
+        client = APIClient()
+
+        health = client.get("/api/v1/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+
+        tel = client.post(
+            "/api/v1/telemetry",
+            {
+                "route_code": "M-14",
+                "vehicle_id": "BUS-1499",
+                "latitude": 37.765,
+                "longitude": -122.42,
+                "passenger_count": 46,
+                "schedule_delay_sec": 240,
+            },
+            format="json",
+        )
+        self.assertEqual(tel.status_code, 201)
+        self.assertTrue(tel.json()["crowding_alert"])
+
+        dis = client.post(
+            "/api/v1/disruptions",
+            {"route_code": "M-14", "severity": "HIGH", "title": "Detour on 16th St", "message": "Utility work."},
+            format="json",
+        )
+        self.assertEqual(dis.status_code, 201)
+        self.assertEqual(len(client.get("/api/v1/disruptions").json()), 1)
