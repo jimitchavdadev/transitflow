@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: transitflow-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-transitflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-transitflow_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-transitflow}
+    ports:
+      - "15504:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-transitflow} -d ${POSTGRES_DB:-transitflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: transitflow-redis
+    ports:
+      - "16404:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: transitflow-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19094,CONTROLLER://:19095
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:19094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@127.0.0.1:19095
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    ports:
+      - "19094:19094"

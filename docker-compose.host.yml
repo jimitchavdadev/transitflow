@@ -1,0 +1,15 @@
+services:
+  postgres:
+    network_mode: host
+    command: ["postgres", "-p", "15504"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 15504 -U ${POSTGRES_USER:-transitflow} -d ${POSTGRES_DB:-transitflow}"]
+
+  redis:
+    network_mode: host
+    command: ["redis-server", "--port", "16404"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "16404", "ping"]
+
+  kafka:
+    network_mode: host
