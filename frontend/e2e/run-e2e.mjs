@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from '/home/zoro/Roger/Projects/All-Stack/Urban/civicos/frontend/node_modules/playwright/index.mjs';
+import { chromium } from 'playwright';
 
 const BASE_URL = process.env.E2E_WEB_URL || 'http://127.0.0.1:13104';
 const OUT_DIR = path.resolve(process.cwd(), '../test-results');
