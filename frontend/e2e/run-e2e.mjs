@@ -8,7 +8,7 @@ const OUT_DIR = path.resolve(process.cwd(), '../test-results');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const browser = await chromium.launch({
-  executablePath: '/home/zoro/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   args: ['--no-sandbox', '--disable-gpu'],
 });
 
