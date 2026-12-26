@@ -1,0 +1,8 @@
+# Feature Verification Matrix — TransitFlow: Public Transport Optimizer
+
+| Feature | Requirement | UI | Backend | Database | Tests | Verification | Result | Evidence | Remediation |
+|---|---|---|---|---|---|---|---|---|---|
+| Route Comparison Analytics | Compute on-time %, average load %, average delay, and crowding alerts per route via Pandas | `src/App.tsx` | `GET /api/v1/routes/compare` | `transit_transitroute`, `transit_vehicletelemetry` | `test_route_comparison_calculates_adherence_and_crowding` | Pytest + Playwright E2E | **Pass** | Cards reflect newly ingested telemetry | None |
+| Vehicle Telemetry & Playback | Ingest vehicle telemetry with bounds validation, detect crowding (`>= 85%`), filter & scrub playback | `src/App.tsx` | `GET/POST /api/v1/telemetry` | `transit_vehicletelemetry` | `test_api_telemetry_crowding_and_disruptions_workflow` | Pytest (400 on invalid) + Playwright E2E | **Pass** | Crowding alert & playback verified across reload | Added `TelemetryInputSerializer` & route filter UI |
+| Disruption Notice Lifecycle | Publish validated disruption notices and resolve active disruptions | `src/App.tsx` | `GET/POST /api/v1/disruptions`, `PATCH /api/v1/disruptions/{pk}/resolve` | `transit_disruptionnotice` | `test_api_telemetry_crowding_and_disruptions_workflow` | Pytest (400/201/200) + Playwright E2E | **Pass** | Resolved notices hidden after reload | Added `DisruptionInputSerializer` & `resolve_disruption` |
+| Health Check | Verify PostgreSQL connectivity | N/A (API) | `GET /api/v1/health` | PostgreSQL `SELECT 1` | `test_api_telemetry_crowding_and_disruptions_workflow` | Pytest + live curl | **Pass** | `{"status":"ok","db":true}` | Returns HTTP 503 when DB is down |
