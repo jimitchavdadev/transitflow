@@ -23,6 +23,14 @@ class TransitAnalyticsTests(TestCase):
         self.assertEqual(health.status_code, 200)
         self.assertEqual(health.json()["status"], "ok")
 
+        # Reject negative passenger_count & blank vehicle_id
+        bad_tel = client.post(
+            "/api/v1/telemetry",
+            {"route_code": "M-14", "vehicle_id": " ", "latitude": 37.765, "longitude": -122.42, "passenger_count": -5},
+            format="json",
+        )
+        self.assertEqual(bad_tel.status_code, 400)
+
         tel = client.post(
             "/api/v1/telemetry",
             {
@@ -38,10 +46,23 @@ class TransitAnalyticsTests(TestCase):
         self.assertEqual(tel.status_code, 201)
         self.assertTrue(tel.json()["crowding_alert"])
 
+        # Reject missing title / bogus severity
+        bad_dis = client.post(
+            "/api/v1/disruptions",
+            {"route_code": "M-14", "severity": "BOGUS"},
+            format="json",
+        )
+        self.assertEqual(bad_dis.status_code, 400)
+
         dis = client.post(
             "/api/v1/disruptions",
             {"route_code": "M-14", "severity": "HIGH", "title": "Detour on 16th St", "message": "Utility work."},
             format="json",
         )
         self.assertEqual(dis.status_code, 201)
+        dis_id = dis.json()["id"]
         self.assertEqual(len(client.get("/api/v1/disruptions").json()), 1)
+
+        res = client.patch(f"/api/v1/disruptions/{dis_id}/resolve")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(client.get("/api/v1/disruptions").json()), 0)
